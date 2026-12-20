@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Тишка Дроп</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&family=Rubik:wght@400;500;700;800&display=swap">
 <style>
@@ -196,6 +196,8 @@ em.bd{font-style:normal;font-size:10px;font-weight:800;padding:2px 8px;border-ra
 .pg{position:absolute;width:8px;height:8px;border-radius:50%;background:#cfd8ff}.pg.pf{animation:pgf .35s}@keyframes pgf{40%{transform:scale(2);background:#ffd34a;box-shadow:0 0 12px #ffd34a}}
 .bl2{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ff7ab0 60%,#c2185b);box-shadow:0 0 14px #ff7ab0;z-index:3}
 .bn2{position:absolute;top:322px;width:30px;height:28px;border-radius:8px;font-size:10px;font-weight:700;display:grid;place-items:center;background:#2a3260}.bn2.hi{background:#8a6a10}.bn2.lo{background:#5a1a2a}.bn2.hit{animation:bnh .8s}@keyframes bnh{40%{transform:translateY(8px) scale(1.2);box-shadow:0 0 18px #ffd34a}}
+html,body{touch-action:manipulation;overflow-x:hidden;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px!important}
 </style>
 </head>
 <body>
@@ -210,6 +212,7 @@ em.bd{font-style:normal;font-size:10px;font-weight:800;padding:2px 8px;border-ra
 <div id="am"><div class="amb gl"><div class="amh"><h2>Админ-панель</h2><button class="bk gl" onclick="admClose()">✕</button></div><div class="chips" id="amt"></div><div id="amc"></div></div></div>
 <div id="ban"><div class="mb gl"><div class="big">⛔</div><h2>Доступ закрыт</h2><div class="mut">Администратор заблокировал этот аккаунт</div></div></div><div id="ts" class="gl"></div>
 <script>
+["gesturestart","gesturechange","gestureend"].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
 function reportErr(e){try{console.error(e)}catch(x){}}
 window.addEventListener('error',ev=>reportErr(ev.error||ev.message));window.addEventListener('unhandledrejection',ev=>reportErr(ev.reason));
 const $=s=>document.querySelector(s);
