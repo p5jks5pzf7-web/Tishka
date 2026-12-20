@@ -202,7 +202,7 @@ em.bd{font-style:normal;font-size:10px;font-weight:800;padding:2px 8px;border-ra
 <div id="bg"><i class="orb" style="width:320px;height:320px;left:-80px;top:18%;background:#1d5fd6"></i><i class="orb" style="width:280px;height:280px;right:-60px;top:55%;background:#6a5cff;animation-delay:-6s"></i><i class="orb" style="width:240px;height:240px;left:30%;bottom:-60px;background:#0b8fd6;animation-delay:-11s"></i></div>
 <div id="ld"><div class="au"></div><div class="moon"></div><div id="gar"></div><div id="ttl"></div><div id="trs"></div><div class="gnd"></div><canvas id="sn"></canvas><button id="go">Поехали</button></div>
 <div id="app" style="display:none">
- <div class="hd gl"><div class="lg" id="lg">ТИШКА ДРОП<small style="font:10px Rubik,sans-serif;opacity:.55;margin-left:6px;text-shadow:none">v4</small></div><div class="cn"><b id="on"></b><b id="hs"></b></div></div>
+ <div class="hd gl"><div class="lg" id="lg">ТИШКА ДРОП</div><div class="cn"><b id="on"></b><b id="hs"></b></div></div>
  <div id="vw"></div>
  <div class="tb gl" id="tb"></div>
 </div>
@@ -210,7 +210,7 @@ em.bd{font-style:normal;font-size:10px;font-weight:800;padding:2px 8px;border-ra
 <div id="am"><div class="amb gl"><div class="amh"><h2>Админ-панель</h2><button class="bk gl" onclick="admClose()">✕</button></div><div class="chips" id="amt"></div><div id="amc"></div></div></div>
 <div id="ban"><div class="mb gl"><div class="big">⛔</div><h2>Доступ закрыт</h2><div class="mut">Администратор заблокировал этот аккаунт</div></div></div><div id="ts" class="gl"></div>
 <script>
-function reportErr(e){try{let d=document.getElementById('errbox');if(!d){d=document.createElement('div');d.id='errbox';d.style.cssText='position:fixed;left:8px;right:8px;top:70px;z-index:9999;background:#7a1020ee;color:#fff;font:12px/1.35 monospace;padding:10px;border-radius:12px;white-space:pre-wrap;word-break:break-all';d.onclick=()=>d.remove();document.body.appendChild(d)}d.textContent='Ошибка v4 (тапни, чтобы скрыть):\n'+String(e&&e.message?e.name+': '+e.message+'\n'+(e.stack||''):(e&&e.reason)||e).slice(0,500)+'\n'+d.textContent.slice(0,400)}catch(x){}}
+function reportErr(e){try{console.error(e)}catch(x){}}
 window.addEventListener('error',ev=>reportErr(ev.error||ev.message));window.addEventListener('unhandledrejection',ev=>reportErr(ev.reason));
 const $=s=>document.querySelector(s);
 const RC=['#9aa6c0','#4a8cff','#b061ff','#ffb020','#ff4a6a'],RN=['Обычный','Редкий','Эпик','Легенда','Миф'];
@@ -355,6 +355,7 @@ function pickPic(inp){const f=inp.files[0];if(!f)return;const r=new FileReader()
 function clrPic(){S.pic='';meView()}
 function meView(){const l=lvl(),a=40*(l-1)**2,b=40*l*l,p=(S.xp-a)/(b-a)*100,ad=isAdm();
  $('#vw').innerHTML=`<h2>Профиль</h2><div class="gl pad"><div class="row" style="flex-wrap:nowrap;gap:14px">${avPin(86,S.pic,S.av,S.fm,pinsOf(S.inv))}<div style="flex:1;min-width:0"><b style="font-size:20px">${nameHtml(S.name,S.nc,S.ns)}</b>${ad?`<em class="bd">${esc(S.ttl||'ADMIN')}</em>`:''}<div class="mut" style="margin:2px 0 7px">Уровень ${l} · ${Math.floor(S.xp)} XP</div><div class="bar"><i style="width:${p}%"></i></div></div></div><div class="s3"><div><b>${S.st.c}</b><span class="mut">кейсов</span></div><div><b>${S.st.u}</b><span class="mut">апгрейдов</span></div><div><b>×${(+S.st.b).toFixed(1)}</b><span class="mut">рекорд</span></div></div></div>
+<div class="gl pad"><div class="mut" style="margin-bottom:8px">🎟️ Промокод</div><div class="row" style="flex-wrap:nowrap"><input id="pc" maxlength="32" placeholder="Введи промокод" autocapitalize="characters" autocomplete="off"><button class="bt" id="pcb" onclick="promoUse()">Ввести</button></div></div>
 <div class="gl pad"><div class="mut">Ник</div><input maxlength="14" value="${esc(S.name)}" onchange="S.name=this.value.trim()||'Игрок';meView()"><div class="mut" style="margin:12px 0 6px">Цвет ника</div><div class="row">${NC.map(c=>`<button class="sw ${S.nc==c?'on':''}" style="background:${c}" onclick="S.nc='${c}';meView()"></button>`).join('')}${ad?`<input type="color" class="cp" value="${S.nc}" onchange="S.nc=this.value;meView()">`:''}</div><div class="mut" style="margin:12px 0 6px">Стиль ника</div><div class="row">${['Обычный','Свечение','Переливы'].map((t,i)=>`<button class="bt sm ${S.ns==i?'':'ln'}" onclick="S.ns=${i};meView()">${t}</button>`).join('')}</div></div>
 <div class="gl pad"><div class="mut" style="margin-bottom:6px">Аватар</div><div class="av">${AV.map(a=>`<button class="${a==S.av&&!S.pic?'on':''}" onclick="S.av='${a}';S.pic='';meView()">${a}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="bt sm" onclick="$('#fi').click()">📷 Из галереи</button>${S.pic?'<button class="bt sm ln" onclick="clrPic()">Убрать фото</button>':''}<input id="fi" type="file" accept="image/*" hidden onchange="pickPic(this)"></div></div>
 <div class="gl pad"><div class="mut" style="margin-bottom:8px">Рамка</div><div class="fg">${FR.map((f,i)=>{const lk=f[2]=='a'?!ad:l<f[2];return `<button class="fb ${S.fm==i?'on':''}" ${lk?'disabled':`onclick="S.fm=${i};meView()"`}>${avHtml(46,S.pic,S.av,i)}<small>${lk?'🔒 '+(f[2]=='a'?'админ':'ур. '+f[2]):f[0]}</small></button>`}).join('')}</div></div>
@@ -447,6 +448,7 @@ function clGet(j){if(j&&j.gtot>(S.gr||0)){const d=j.gtot-(S.gr||0);S.gr=j.gtot;S
 async function clPush(){const st=JSON.parse(JSON.stringify(S));delete st.ap;clGet(await clApi(st))}
 async function clInit(){try{await clInit0()}catch(e){reportErr(e);try{fixS();render()}catch(x){}}}
 async function clInit0(){if(!TGD)return;const j=await clApi(null);if(!j)return;if(j.state&&(+j.state.xp||0)>S.xp){Object.assign(S,j.state);fixS()}clGet(j);CL=1;updHd();render();setInterval(clPush,120000);document.addEventListener('visibilitychange',()=>{if(document.hidden)clPush()})}
+async function promoUse(){const i=$('#pc'),c=i?i.value.trim():'';if(!c)return toast('Введи промокод');if(!TGD)return toast('Промокоды работают только в Telegram');const bt=$('#pcb');bt.disabled=true;try{const r=await fetch((window.API_BASE||(QA?'https://'+QA:''))+'/api/promo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TGD,code:c}),signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});const j=await r.json().catch(()=>({}));if(j.ok){i.value='';await clPush();modal('<div class="big">🎟️</div><h2>Промокод активирован</h2><div>+'+j.stars+' ⭐</div>','#3d8bff')}else toast(j.msg||'Ошибка, попробуй позже')}catch(e){toast('Нет связи с сервером')}bt.disabled=false}
 /* online */
 let ON=53+Math.floor(Math.random()*118);
 function onl(){const e=$('#on');if(e)e.innerHTML='<i class="dot"></i>'+ON}
