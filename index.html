@@ -306,7 +306,8 @@ function mk(r,kind,cc){
   const T=c==='ru'?TY.find(x=>x.k===S.ty):null;
   return{id,t:'p',c,m:o.m,g:(c==='ru'&&S.rg)?S.rg:o.g,s:o.s,st:o.st,r,ty:T&&T.k!=='civ'?T.k:undefined,v:R[r].v*CT[c].k*j*(T?T.m:1)};
 }
-function draw(p,cls){
+function draw(p,cls){try{return _draw(p,cls)}catch(e){return `<div class="plate ${cls||''}" style="--g:#444"><div class="pm">?</div></div>`}}
+function _draw(p,cls){
   cls=cls||'';
   if(p.t==='c')return `<div class="car ${cls}" style="--g:${R[p.r].c}">${car3d(p.r,cls==='sm')}<b>${esc(p.n)}</b></div>`;
   const ty=TY.find(x=>x.k===p.ty),c=CT[p.c]||CT.ru,sm=cls==='sm',len=String(p.m).length,
