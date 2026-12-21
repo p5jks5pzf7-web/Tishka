@@ -569,61 +569,92 @@ async function clInit0(){if(!TGD)return;const j=await clApi(null);if(!j){toast(A
 async function promoUse(){const i=$('#pc'),c=i?i.value.trim():'';if(!c)return toast('Введи промокод');if(!TGD)return toast('Промокоды работают только в Telegram');const bt=$('#pcb');bt.disabled=true;try{const r=await fetch((window.API_BASE||(QA?'https://'+QA:''))+'/api/promo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:TGD,code:c}),signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});const j=await r.json().catch(()=>({}));if(j.ok){i.value='';await clPush();modal('<div class="big">🎟️</div><h2>Промокод активирован</h2><div>+'+j.stars+' ⭐</div>','#3d8bff')}else toast(j.msg||'Ошибка, попробуй позже')}catch(e){toast('Нет связи с сервером')}bt.disabled=false}
 /* online */
 let ON=53+Math.floor(Math.random()*118);
-/* ===== Коровка: прыгай через дорогу ===== */
-const CWN=7,CWC=46,CWW=CWN*CWC,CWH=9*CWC,CWK=['🚗','🚕','🚙','🚓','🚚','🚌'];
-const CW={on:0,b:100,prac:0,row:0,col:3,x:CWW/2,ht:0,q:null,cam:0,lanes:{},score:0,rc:0,l:0,t:0};
-const cwMul=()=>1+.09*CW.rc;
-function cwReset(){CW.lanes={};CW.row=0;CW.col=3;CW.x=3.5*CWC;CW.ht=0;CW.q=null;CW.cam=0;CW.score=0;CW.rc=0;CW.on=0}
-function cwLane(r){let L=CW.lanes[r];if(L)return L;const p=CW.lanes[r-1],d=Math.min(1,r/45);
- const road=r>=3&&(p&&p.t=='r'?(p.run<3&&Math.random()<.6):Math.random()<.75);
- if(!road){L={t:'g',tr:[],gf:-1};if(r>=2){const n=Math.floor(Math.random()*3);for(let i=0;i<n;i++){const c=Math.floor(Math.random()*CWN);if(!L.tr.includes(c))L.tr.push(c)}if(Math.random()<.15){const c=Math.floor(Math.random()*CWN);if(!L.tr.includes(c))L.gf=c}}}
- else{L={t:'r',d:p&&p.t=='r'?-p.d:(Math.random()<.5?1:-1),run:p&&p.t=='r'?p.run+1:1,s:50+Math.random()*45+d*95,g:Math.max(115,250-d*120)+Math.random()*70,cs:[]};
-  let x=-60+Math.random()*80;while(x<CWW+70){const k=CWK[Math.floor(Math.random()*CWK.length)];L.cs.push({x,k,w:k=='🚚'||k=='🚌'?54:40});x+=L.g+Math.random()*60}}
- return CW.lanes[r]=L}
-function cwHud(){const m=$('#cwm');if(!m)return;m.textContent='×'+cwMul().toFixed(2);$('#cws').textContent='Дорог: '+CW.rc+' · Счёт '+CW.score+' · Рекорд '+Math.max(S.cb||0,CW.score);
- const b=$('#cwbtn'),p=$('#cwp');
- if(CW.on==1){b.style.display=CW.prac?'none':'';b.disabled=CW.rc<3;b.textContent=CW.rc<3?'Забрать после 3 дорог ('+CW.rc+'/3)':'Забрать '+Math.floor(CW.b*cwMul())+' ⭐';p.style.display='none'}
- else{b.style.display='';b.disabled=false;b.textContent=CW.on?'Ещё раз за ставку':'Играть на ставку';p.style.display=''}}
-function cwStart(prac){if(CW.on==1)return;if(!prac){const b=gb('cwb');if(!b)return;S.stars-=b;CW.b=b;updHd()}cwReset();CW.on=1;CW.prac=prac?1:0;cwHud()}
+/* ===== Коровка: зимняя дорога, машины ездят ===== */
+const CWW=360,CWH=330,CWL=72,CWY=235,CWS=.6;
+const CWD={e:{n:'Легкая',f:1.04,g:1.07,gap:[360,560],sp:[70,105]},m:{n:'Средняя',f:1.08,g:1.13,gap:[320,500],sp:[90,135]},h:{n:'Тяжелая',f:1.15,g:1.22,gap:[290,440],sp:[110,165]},x:{n:'Хардкор',f:1.3,g:1.38,gap:[260,380],sp:[130,195]}};
+const CWK=[['plow',46,78],['sleigh',46,80],['taxi',40,58],['taxi',40,58],['van',42,72],['car',38,56],['car',38,56],['car',38,56]],CWCOL=['#3c8dde','#e0453a','#31b36a','#8a63d2','#e8e8ee','#ff8a3d'];
+const CW={on:0,b:100,prac:0,df:'m',pos:0,from:0,ht:0,cw:0,cam:0,lanes:{},rc:0,l:0,t:0,sn:[]};
+const cwM=i=>Math.round(CWD[CW.df].f*Math.pow(CWD[CW.df].g,i-1)*100)/100;
+const cwMul=()=>CW.rc?cwM(CW.rc):1;
+const cwR=(a,b)=>a+Math.random()*(b-a);
+function cwReset(){CW.lanes={};CW.pos=0;CW.from=0;CW.ht=0;CW.cw=0;CW.cam=0;CW.rc=0;CW.on=0;if(!CW.sn.length)for(let i=0;i<26;i++)CW.sn.push({x:cwR(0,CWW),y:cwR(0,CWH),r:cwR(1,2.6),s:cwR(18,45),w:cwR(0,6)})}
+function cwNewCar(y){const k=CWK[Math.floor(Math.random()*CWK.length)];return{y,k:k[0],w:k[1],h:k[2],col:k[0]=='taxi'?'#f6d02f':k[0]=='van'?'#f3f5fa':CWCOL[Math.floor(Math.random()*CWCOL.length)],stop:0}}
+function cwLane(i){let L=CW.lanes[i];if(L)return L;const d=CWD[CW.df];L={d:i%2?1:-1,s:cwR(d.sp[0],d.sp[1]),cs:[]};let y=cwR(-80,40);while(y<CWH+100){L.cs.push(cwNewCar(y));y+=cwR(d.gap[0],d.gap[1])}return CW.lanes[i]=L}
+function cwMoveLane(L,dt,hold){const d=L.d,g=CWD[CW.df].gap,cs=L.cs.slice().sort((a,b)=>(b.y-a.y)*d);let lead=null;
+ for(const c of cs){let st=false;if(hold!=null){const q=(hold-c.y)*d;if(q>0&&q<70+c.h*CWS/2)st=true}
+  if(lead&&lead.stop){const q=(lead.y-c.y)*d;if(q<(lead.h+c.h)*CWS/2+10)st=true}
+  c.stop=st;if(!st)c.y+=d*L.s*dt;lead=c}
+ for(const c of L.cs){if(d>0&&c.y>CWH+100)c.y=Math.min(...L.cs.map(o=>o.y))-cwR(g[0],g[1]);else if(d<0&&c.y<-100)c.y=Math.max(...L.cs.map(o=>o.y))+cwR(g[0],g[1])}}
+const cwHit=i=>cwLane(i).cs.some(c=>Math.abs(c.y-CWY)<c.h*CWS/2+12);
+function cwHud(){const m=$('#cwm');if(!m)return;m.textContent='×'+cwMul().toFixed(2);$('#cws').textContent='Дорог: '+CW.rc+' · Рекорд '+Math.max(S.cb||0,CW.rc);
+ const b=$('#cwbtn'),p=$('#cwp'),j=$('#cwj');
+ if(CW.on==1){b.style.display=CW.prac?'none':'';b.disabled=CW.rc<1;b.textContent=CW.rc<1?'Нужна 1 дорога':'Забрать '+Math.floor(CW.b*cwMul())+' ⭐';p.style.display='none';j.disabled=false}
+ else{b.style.display='';b.disabled=false;b.textContent=CW.on?'Ещё раз за ставку':'Начать игру';p.style.display='';j.disabled=true}
+ document.querySelectorAll('.cwd').forEach(e=>{e.className='cwd bt'+(e.dataset.d==CW.df?'':' ln');e.disabled=CW.on==1})}
+function cwDf(d){if(CW.on==1||!CWD[d])return;CW.df=d;cwReset();cwHud()}
+function cwStart(prac){if(CW.on==1)return;let b=0;if(!prac){b=gb('cwb');if(!b)return;S.stars-=b;CW.b=b;updHd()}cwReset();CW.on=1;CW.prac=prac?1:0;cwHud()}
 function cwBtn(){if(CW.on==1)cwCash();else cwStart(0)}
-function cwCash(){if(CW.on!=1||CW.prac||CW.rc<3)return;CW.on=3;S.cb=Math.max(S.cb||0,CW.score);pay(CW.b,cwMul());cwHud()}
-function cwDie(){CW.on=2;S.cb=Math.max(S.cb||0,CW.score);toast(CW.prac?'Сбила машина! Попробуй ещё':'Сбила машина! Ставка сгорела 💥');shake(.8);S.xp+=CW.score/4;updHd();cwHud()}
-function cwMove(dx,dy){if(CW.on!=1)return;if(CW.ht>0){CW.q=[dx,dy];return}
- const c=CW.col+dx,r=CW.row+dy;if(c<0||c>=CWN)return;const L=cwLane(r);if(L.t=='g'&&L.tr.includes(c))return;
- CW.col=c;CW.row=r;CW.ht=.001;
- if(dy>0&&r>CW.score){CW.score=r;if(L.t=='r')CW.rc++;cwHud()}
- if(L.gf==c){L.gf=-1;if(!CW.prac){const k=pick({w:[85,13,2,0,0],tg:'all'});give(k);S.xp+=1;updHd();toast('🎁 Нашла подарок: '+IT[k][0]+' '+IT[k][1]+' ('+IT[k][2]+' ⭐)')}}}
-document.addEventListener('keydown',e=>{if(tab!='hub'||game!='cow'||CW.on!=1)return;const k=e.key;
- if(k=='ArrowUp'||k=='w'||k==' ')cwMove(0,1);else if(k=='ArrowLeft'||k=='a')cwMove(-1,0);else if(k=='ArrowRight'||k=='d')cwMove(1,0);else return;e.preventDefault()});
+function cwCash(){if(CW.on!=1||CW.prac||CW.rc<1||CW.ht>0)return;CW.on=3;S.cb=Math.max(S.cb||0,CW.rc);pay(CW.b,cwMul());cwHud()}
+function cwDie(){CW.on=2;S.cb=Math.max(S.cb||0,CW.rc);toast(CW.prac?'Сбила машина! Попробуй ещё':'Сбила машина! Ставка сгорела 💥');shake(.8);S.xp+=CW.rc/4;updHd();cwHud()}
+function cwJump(){if(CW.on!=1||CW.ht>0)return;CW.from=CW.pos;CW.pos++;CW.ht=.001;cwLane(CW.pos+1);cwLane(CW.pos+2);cwLane(CW.pos+3)}
+document.addEventListener('keydown',e=>{if(tab!='hub'||game!='cow'||CW.on!=1)return;const k=e.key;if(k=='ArrowRight'||k=='ArrowUp'||k=='d'||k=='w'||k==' ')cwJump();else return;e.preventDefault()});
 function cowView(){if(CW.on!=1)cwReset();
- $('#vw').innerHTML=`${back()}<h2>Коровка</h2><div class="gl pad"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b id="cwm" style="font-size:22px;color:#ffd34a">×1.00</b><span class="mut" id="cws"></span></div><canvas id="cwc" width="${CWW*2}" height="${CWH*2}" style="display:block;width:100%;max-width:${CWW}px;margin:0 auto;border-radius:16px;touch-action:none"></canvas><div class="row" style="flex-wrap:nowrap;margin:10px 0 0"><button class="bt" style="flex:1;font-size:22px" onpointerdown="cwMove(-1,0)">◀</button><button class="bt" style="flex:2;font-size:20px" onpointerdown="cwMove(0,1)">⬆ Прыжок</button><button class="bt" style="flex:1;font-size:22px" onpointerdown="cwMove(1,0)">▶</button></div><div class="row" style="flex-wrap:nowrap;margin-top:10px">${betIn('cwb',CW.b)}<button class="bt" id="cwbtn" style="flex:1" onclick="cwBtn()"></button></div><button class="bt ln" id="cwp" style="width:100%;margin-top:8px" onclick="cwStart(1)">Тренировка без ставки</button><div class="mut" style="margin-top:8px">Прыгай вперёд и не попади под машину. Каждая пройденная дорога прибавляет +0.09 к иксу, забрать можно после 3 дорог. На траве иногда лежит 🎁: подбери, и получишь подарок. Управление: тап или свайп по полю, кнопки ниже.</div></div>`;
- const cv=$('#cwc');let sx=0,sy=0;
- cv.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;e.preventDefault()},{passive:false});
- cv.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy))cwMove(dx>0?1:-1,0);else cwMove(0,1);e.preventDefault()},{passive:false});
- cv.addEventListener('mousedown',()=>cwMove(0,1));
+ $('#vw').innerHTML=`<div class="row" style="flex-wrap:nowrap;align-items:center;gap:10px;margin:4px 0 8px">${back()}<b style="font-size:19px">Коровка ❄️</b><b id="cwm" style="margin-left:auto;font-size:21px;color:#ffd34a">×1.00</b></div><div class="gl" style="padding:8px"><div class="mut" id="cws" style="text-align:center;margin-bottom:6px"></div><canvas id="cwc" width="${CWW*2}" height="${CWH*2}" style="display:block;margin:0 auto;height:clamp(180px,calc(100vh - 450px),${CWH}px);width:auto;max-width:100%;aspect-ratio:${CWW}/${CWH};object-fit:contain;border-radius:14px;touch-action:none"></canvas><button class="bt" id="cwj" style="width:100%;margin-top:8px;padding:12px;font-size:18px" onpointerdown="cwJump()">Прыжок ➡</button><div class="row" style="flex-wrap:nowrap;gap:5px;margin-top:8px">${Object.keys(CWD).map(k=>`<button class="cwd bt" data-d="${k}" style="flex:1;font-size:12px;padding:8px 2px" onclick="cwDf('${k}')">${CWD[k].n}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:8px"><input id="cwb" type="number" value="${CW.b}" min="10" style="width:76px"><button class="bt" id="cwbtn" style="flex:1;padding:11px 4px;font-size:14px" onclick="cwBtn()"></button><button class="bt ln" id="cwp" style="padding:11px 10px;font-size:13px" onclick="cwStart(1)">Тренировка</button></div></div>`;
+ $('#cwc').addEventListener('pointerdown',e=>{e.preventDefault();cwJump()});
  cwHud();CW.l=performance.now();P.raf=requestAnimationFrame(cwLoop)}
 function cwLoop(now){P.raf=requestAnimationFrame(cwLoop);const cv=$('#cwc');if(!cv)return;const dt=Math.min(.05,(now-CW.l)/1000);CW.l=now;CW.t+=dt;
- for(let r=Math.max(0,CW.row-2);r<CW.row+11;r++){const L=cwLane(r);if(L.t!='r')continue;L.cs.forEach(c=>c.x+=L.d*L.s*dt);
-  L.cs.forEach(c=>{if(L.d>0&&c.x>CWW+70)c.x=Math.min(-70,Math.min(...L.cs.map(o=>o.x))-L.g-Math.random()*50);else if(L.d<0&&c.x<-70)c.x=Math.max(CWW+70,Math.max(...L.cs.map(o=>o.x))+L.g+Math.random()*50)})}
- if(CW.ht>0){CW.ht+=dt/.13;if(CW.ht>=1){CW.ht=0;if(CW.q&&CW.on==1){const q=CW.q;CW.q=null;cwMove(q[0],q[1])}}}
- CW.x+=(CW.col*CWC+CWC/2-CW.x)*Math.min(1,dt*18);CW.cam+=(CW.row-CW.cam)*Math.min(1,dt*7);
- if(CW.on==1&&(CW.ht==0||CW.ht>.55)){const L=cwLane(CW.row);if(L.t=='r'&&L.cs.some(c=>Math.abs(c.x-CW.x)<c.w/2+10))cwDie()}
+ const f0=Math.max(1,Math.floor(CW.cam));
+ for(let i=f0;i<=f0+5;i++){cwMoveLane(cwLane(i),dt,CW.on==1&&CW.ht==0&&i==CW.pos?CWY:null)}
+ if(CW.pos>=1&&CW.pos<f0)cwMoveLane(cwLane(CW.pos),dt,CW.on==1&&CW.ht==0?CWY:null);
+ if(CW.ht>0){CW.ht+=dt/.3;if(CW.on==1&&CW.ht>.55&&cwHit(CW.pos)){CW.ht=0;CW.cw=CW.pos;cwDie()}
+  else if(CW.ht>=1){CW.ht=0;CW.rc=CW.pos;CW.cw=CW.pos;S.cb=Math.max(S.cb||0,CW.rc);cwHud()}}
+ if(CW.ht>0){const e=CW.ht*CW.ht*(3-2*CW.ht);CW.cw=CW.from+(CW.pos-CW.from)*e}
+ CW.cam+=(CW.cw-CW.cam)*Math.min(1,dt*7);
+ CW.sn.forEach(s=>{s.y+=s.s*dt;s.x+=Math.sin(CW.t*1.5+s.w)*.3;if(s.y>CWH+4){s.y=-4;s.x=cwR(0,CWW)}});
  cwDraw(cv.getContext('2d'))}
+function cwRR(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function cwWheels(x,w,h){x.fillStyle='#1a1d27';[[-1,-.32],[1,-.32],[-1,.3],[1,.3]].forEach(a=>x.fillRect(a[0]*(w/2)-(a[0]>0?1:4),a[1]*h-7,5,14))}
+function cwCar(x,c,cx,cy,d){x.save();x.translate(cx,cy);x.scale(CWS,CWS);if(d<0)x.scale(1,-1);x.lineWidth=2.4;x.strokeStyle='#0007';
+ x.fillStyle='#0003';cwRR(x,-c.w/2+3,-c.h/2+6,c.w,c.h-8,8);x.fill();
+ if(c.k=='plow'){cwWheels(x,40,58);x.fillStyle='#f2b21b';cwRR(x,-20,-38,40,58,8);x.fill();x.stroke();x.fillStyle='#d99a0e';cwRR(x,-14,-32,28,22,4);x.fill();x.fillStyle='#2a3550';cwRR(x,-14,3,28,13,3);x.fill();x.fillStyle='#ff8a1f';x.beginPath();x.arc(0,-21,5,0,7);x.fill();
+  x.fillStyle='#f7c948';cwRR(x,-27,26,54,12,4);x.fill();x.stroke();x.fillStyle='#e0363f';for(let i=0;i<4;i++)x.fillRect(-23+i*13,28,6,8);x.fillStyle='#fff6b0';x.fillRect(-16,20,5,3);x.fillRect(11,20,5,3)}
+ else if(c.k=='sleigh'){x.fillStyle='#e6b94d';cwRR(x,-25,-30,5,52,2.5);x.fill();cwRR(x,20,-30,5,52,2.5);x.fill();x.fillStyle='#c8283b';cwRR(x,-18,-30,36,50,9);x.fill();x.stroke();x.fillStyle='#8f1a2a';cwRR(x,-13,-4,26,18,5);x.fill();
+  x.fillStyle='#2fa84f';cwRR(x,-14,-26,14,14,2);x.fill();x.fillStyle='#f6d34a';x.fillRect(-8,-26,2,14);x.fillStyle='#3d8bff';cwRR(x,2,-24,12,12,2);x.fill();x.fillStyle='#fff';x.fillRect(7,-24,2,12);
+  x.fillStyle='#8b5a2b';cwRR(x,-5,19,10,14,4);x.fill();x.beginPath();x.arc(0,40,9,0,7);x.fill();x.strokeStyle='#5a3a1a';x.lineWidth=2;x.beginPath();x.moveTo(-5,34);x.lineTo(-12,27);x.moveTo(5,34);x.lineTo(12,27);x.stroke();x.fillStyle='#ff3030';x.beginPath();x.arc(0,48,3.4,0,7);x.fill()}
+ else{cwWheels(x,c.w-2,c.h);x.fillStyle=c.col;cwRR(x,-c.w/2+1,-c.h/2,c.w-2,c.h,9);x.fill();x.stroke();x.fillStyle='#27324f';cwRR(x,-c.w/2+6,c.h*.1,c.w-12,c.h*.2,3);x.fill();cwRR(x,-c.w/2+6,-c.h*.4,c.w-12,c.h*.13,3);x.fill();x.fillStyle='#00000020';cwRR(x,-c.w/2+5,-c.h*.22,c.w-10,c.h*.3,4);x.fill();
+  if(c.k=='taxi'){x.fillStyle='#fff';cwRR(x,-7,-4,14,6,2);x.fill()}if(c.k=='van'){x.fillStyle='#d9343f';x.fillRect(-c.w/2+1,-c.h*.4,c.w-2,4)}
+  x.fillStyle='#fff6b0';x.fillRect(-c.w/2+5,c.h/2-4,5,3);x.fillRect(c.w/2-10,c.h/2-4,5,3)}
+ x.restore()}
+function cwCow(x,px,py,dead){x.save();x.translate(px,py);x.scale(CWS,CWS);if(dead)x.scale(1.2,.4);x.lineWidth=3;x.strokeStyle='#1d1d2b';x.lineJoin='round';
+ x.fillStyle='#0003';x.beginPath();x.ellipse(0,26,26,6,0,0,7);x.fill();
+ x.beginPath();x.moveTo(-24,-4);x.quadraticCurveTo(-36,0,-32,14);x.stroke();x.fillStyle='#1d1d2b';x.beginPath();x.arc(-32,15,3.5,0,7);x.fill();
+ [-17,-8,10,19].forEach(lx=>{x.fillStyle='#fff';x.beginPath();x.rect(lx-3.5,8,7,15);x.fill();x.stroke();x.fillStyle='#1d1d2b';x.fillRect(lx-3.5,20,7,3)});
+ x.fillStyle='#fff';x.beginPath();x.ellipse(0,0,27,17,0,0,7);x.fill();x.stroke();
+ x.fillStyle='#1d1d2b';x.beginPath();x.ellipse(-10,-6,8,6,.4,0,7);x.fill();x.beginPath();x.ellipse(9,5,7,5,-.3,0,7);x.fill();x.beginPath();x.ellipse(-3,11,4,3,0,0,7);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(29,-7,13,0,7);x.fill();x.stroke();
+ x.fillStyle='#1d1d2b';x.beginPath();x.ellipse(19,-11,6,3.5,-.6,0,7);x.fill();
+ x.fillStyle='#f6a8b8';x.beginPath();x.ellipse(37,-2,7.5,6,0,0,7);x.fill();x.stroke();x.fillStyle='#b5506a';x.beginPath();x.arc(35,-2,1.3,0,7);x.fill();x.beginPath();x.arc(39,-2,1.3,0,7);x.fill();
+ x.fillStyle='#1d1d2b';x.beginPath();x.arc(31,-10,2,0,7);x.fill();
+ x.fillStyle='#d92b3a';x.beginPath();x.moveTo(19,-19);x.quadraticCurveTo(21,-38,10,-36);x.quadraticCurveTo(30,-32,39,-19);x.closePath();x.fill();x.stroke();
+ x.fillStyle='#fff';cwRR(x,17,-23,24,7,3.5);x.fill();x.stroke();x.beginPath();x.arc(10,-36,4.5,0,7);x.fill();x.stroke();
+ x.restore()}
 function cwDraw(x){x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,CWW,CWH);x.textAlign='center';x.textBaseline='middle';
- const rt=r=>CWH-(r-CW.cam+2)*CWC;
- for(let r=Math.floor(CW.cam)-2;r<=Math.ceil(CW.cam)+8;r++){const L=r<0?{t:'g',tr:[],gf:-1}:cwLane(r),y=rt(r);
-  if(L.t=='g'){x.fillStyle=r&1?'#56b455':'#4da84c';x.fillRect(0,y,CWW,CWC+1)}
-  else{x.fillStyle='#3b404c';x.fillRect(0,y,CWW,CWC+1);const p=CW.lanes[r-1];if(p&&p.t=='r'){x.setLineDash([14,12]);x.strokeStyle='#ffffff88';x.lineWidth=2;x.beginPath();x.moveTo(0,y+CWC);x.lineTo(CWW,y+CWC);x.stroke();x.setLineDash([])}}
-  x.font='34px serif';const cy=y+CWC/2+2;
-  if(L.t=='g'){L.tr.forEach(c=>x.fillText('🌲',c*CWC+CWC/2,cy));if(L.gf>=0)x.fillText('🎁',L.gf*CWC+CWC/2,cy-Math.abs(Math.sin(CW.t*3))*4)}
-  else L.cs.forEach(c=>{x.save();x.translate(c.x,cy);if(L.d>0)x.scale(-1,1);x.fillText(c.k,0,0);x.restore()})}
- const cy=rt(CW.row)+CWC/2+2,hh=Math.sin(Math.min(1,CW.ht)*Math.PI)*16;
- x.fillStyle='#0004';x.beginPath();x.ellipse(CW.x,cy+14,13-hh/3,5,0,0,7);x.fill();
- if(CW.on==2){x.font='40px serif';x.save();x.translate(CW.x,cy+8);x.scale(1,.45);x.fillText('🐮',0,0);x.restore();x.fillText('💥',CW.x,cy-6)}
- else{x.font='36px serif';x.fillText('🐮',CW.x,cy-hh)}
- x.font='800 24px Rubik,sans-serif';x.lineWidth=5;x.strokeStyle='#000a';x.fillStyle='#fff';
- const msg=CW.on==2?'Сбило! 💥':CW.on==3?'Забрала ×'+cwMul().toFixed(2)+' ⭐':CW.on==0?'Перейди все дороги 🐮':'';
- if(msg){x.strokeText(msg,CWW/2,34);x.fillText(msg,CWW/2,34)}}
+ const ox=-CW.cam*CWL,g=x.createLinearGradient(0,0,0,CWH);g.addColorStop(0,'#8e97b2');g.addColorStop(1,'#78829f');x.fillStyle=g;x.fillRect(0,0,CWW,CWH);
+ if(CW.cam<1.1){x.fillStyle='#e8f1fa';x.fillRect(ox,0,CWL,CWH);x.fillStyle='#fff';[[20,90,30,12],[60,175,26,10],[25,265,32,12],[62,315,24,9]].forEach(a=>{x.beginPath();x.ellipse(ox+a[0],a[1],a[2],a[3],0,0,7);x.fill()});
+  x.fillStyle='#232a40';x.fillRect(ox+CWL-3,0,6,CWH);x.fillStyle='#c9d9ea';x.fillRect(ox+CWL-9,0,6,CWH);x.font='30px serif';x.fillText('🎄',ox+36,42);x.fillText('⛄',ox+24,292);x.font='22px serif';x.fillText('🎁',ox+50,125)}
+ x.setLineDash([24,20]);x.strokeStyle='#ffffffb0';x.lineWidth=3;const f0=Math.max(1,Math.floor(CW.cam));
+ for(let i=Math.max(2,f0);i<=f0+5;i++){const lx=i*CWL+ox;x.beginPath();x.moveTo(lx,0);x.lineTo(lx,CWH);x.stroke()}x.setLineDash([]);
+ for(let i=f0;i<=f0+5;i++){const cx=CWL/2+i*CWL+ox;
+  x.save();x.translate(cx,CWY);x.scale(.6,.6);x.fillStyle='#5f6984';x.beginPath();x.arc(0,0,32,0,7);x.fill();x.fillStyle='#717c98';x.beginPath();x.arc(0,0,28,0,7);x.fill();x.strokeStyle='#4c566f';x.lineWidth=3;[12,19,25].forEach(r=>{x.beginPath();x.arc(0,0,r,.4,2.7);x.stroke();x.beginPath();x.arc(0,0,r,3.5,5.8);x.stroke()});x.strokeStyle='#fff';x.lineWidth=5;x.lineCap='round';x.beginPath();x.arc(0,0,31,3.6,4.9);x.stroke();x.lineCap='butt';x.restore()}
+ for(let i=f0;i<=f0+5;i++){const L=cwLane(i),cx=CWL/2+i*CWL+ox;L.cs.forEach(c=>cwCar(x,c,cx,c.y,L.d))}
+ for(let i=f0;i<=f0+5;i++){const cx=CWL/2+i*CWL+ox;if(i<=CW.pos&&CW.on==1)continue;
+  x.fillStyle='#f4f8ff';cwRR(x,cx-24,CWY+34,48,20,7);x.fill();x.fillStyle='#1e2a4a';x.font='800 12px Rubik,sans-serif';x.fillText('×'+cwM(i).toFixed(2),cx,CWY+44);x.fillStyle='#10173a';x.strokeStyle='#232d63';x.lineWidth=2.5;x.beginPath();x.arc(cx,58,17,0,7);x.fill();x.stroke();x.font='17px serif';x.fillText('⭐',cx,58);x.fillStyle='#10173a';cwRR(x,cx-24,82,48,18,7);x.fill();x.fillStyle='#fff';x.font='800 11px Rubik,sans-serif';x.fillText(Math.floor(CW.b*cwM(i))+' ⭐',cx,91)}
+ if(CW.on==1&&CW.ht==0){const cx=CWL/2+(CW.pos+1)*CWL+ox;x.strokeStyle='#ffd34a';x.lineWidth=3;x.globalAlpha=.5+.4*Math.sin(CW.t*6);x.beginPath();x.arc(cx,CWY,22,0,7);x.stroke();x.globalAlpha=1}
+ const px=CWL/2+(CW.cw-CW.cam)*CWL,hh=Math.sin(Math.min(1,CW.ht)*Math.PI)*18;cwCow(x,px,CWY-4-hh,CW.on==2);
+ if(CW.on==2){x.font='30px serif';x.fillText('💥',px+5,CWY-18)}
+ x.fillStyle='#fffc';CW.sn.forEach(s=>{x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()});
+ const msg=CW.on==2?'Сбило! 💥':CW.on==3?'Забрала ×'+cwMul().toFixed(2)+' ⭐':CW.on==0?'Жми «Начать игру» ❄️':'';
+ if(msg){x.font='800 22px Rubik,sans-serif';x.lineWidth=5;x.strokeStyle='#000a';x.strokeText(msg,CWW/2,20);x.fillStyle='#fff';x.fillText(msg,CWW/2,20)}}
 
 /* ===== Контракт: 3-10 подарков -> один новый ===== */
 let CT={s:[]};
